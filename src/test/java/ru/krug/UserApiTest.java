@@ -1,13 +1,47 @@
 package ru.krug;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserApiTest extends ApiTestBase {
+    @Test
+    void publishedContractCoversAllOperationsAndErrors() throws Exception {
+        var url = URI.create("http://127.0.0.1:" + serverPort() + "/openapi.yaml");
+        try (var client = HttpClient.newHttpClient()) {
+            var response = client.send(HttpRequest.newBuilder(url).build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, response.statusCode());
+            var options = new LoaderOptions();
+            options.setAllowDuplicateKeys(false);
+            var yaml = new Yaml(new SafeConstructor(options));
+            JsonNode spec = new ObjectMapper().valueToTree(yaml.load(response.body()));
+            assertEquals("3.0.3", spec.get("openapi").textValue());
+            assertEquals(11, spec.get("paths").size());
+            assertTrue(spec.at("/paths/~1users/post/security").isArray());
+            assertTrue(spec.at("/paths/~1users/post/security").isEmpty());
+            assertEquals("X-User-Id", spec.at("/components/securitySchemes/TestUser/name").textValue());
+            var codes = spec.at("/components/schemas/Error/properties/code/enum").valueStream()
+                    .map(JsonNode::textValue).sorted().toList();
+            assertEquals(Arrays.stream(Problem.values()).map(Enum::name).sorted().toList(), codes);
+            for (var reference : spec.findValues("$ref")) {
+                assertFalse(spec.at(reference.textValue().substring(1)).isMissingNode(), reference::textValue);
+            }
+        }
+    }
+
     @Test
     void registrationWithoutInvitationAndPermanentCode() throws Exception {
         var first = api.get(1, "").ok();

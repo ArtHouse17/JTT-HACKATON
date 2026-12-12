@@ -8,6 +8,10 @@ import ru.krug.friends.FriendService;
 import ru.krug.users.Profile;
 import ru.krug.users.UserService;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Objects;
+
 public final class Api {
     private static final String BASE = "/api/v1";
     private static final String REQUEST = BASE + "/friend-requests/{requestId}";
@@ -20,10 +24,12 @@ public final class Api {
     }
 
     public Javalin server() {
+        byte[] contract = contract();
         return Javalin.create(config -> {
             config.startup.showJavalinBanner = false;
             Responses.configure(config);
             var routes = config.routes;
+            routes.get("/openapi.yaml", ctx -> ctx.contentType("application/yaml; charset=utf-8").result(contract));
             routes.post(BASE + "/users", ctx -> {
                 var input = Input.registration(ctx);
                 ctx.json(users.register(input.login(), input.code()));
@@ -47,6 +53,14 @@ public final class Api {
                 ctx.status(204);
             }));
         });
+    }
+
+    private static byte[] contract() {
+        try (var stream = Api.class.getResourceAsStream("/openapi.yaml")) {
+            return Objects.requireNonNull(stream, "В сборке нет openapi.yaml").readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Не удалось прочитать описание API.", e);
+        }
     }
 
     private Handler decision(Status status) {
