@@ -1,0 +1,148 @@
+param(
+    [string]$BaseUrl = 'http://127.0.0.1:8080/api/v1',
+    [switch]$AfterRestart
+)
+
+$ErrorActionPreference = 'Stop'
+$BaseUrl = $BaseUrl.TrimEnd('/')
+$report = [System.Collections.Generic.List[string]]::new()
+
+function Add-KrugSection([string]$Title) {
+    $report.Add("## $Title")
+    $report.Add('')
+}
+
+function Assert-Krug([bool]$Condition, [string]$Message) {
+    if (!$Condition) {
+        throw $Message
+    }
+}
+
+function Invoke-KrugApi([string]$Method, [string]$Route, [int]$User = 0, [string]$Json = '', [int]$Expected = 200) {
+    $parameters = @{
+        Method = $Method
+        Uri = $BaseUrl + $Route
+        SkipHttpErrorCheck = $true
+        TimeoutSec = 15
+    }
+    $command = "curl -i -X $Method"
+    if ($User) {
+        $parameters.Headers = @{'X-User-Id' = [string]$User}
+        $command += " -H 'X-User-Id: $User'"
+    }
+    if ($Json) {
+        $parameters.Body = $Json
+        $parameters.ContentType = 'application/json'
+        $command += " -H 'Content-Type: application/json' -d '$Json'"
+    }
+    $response = Invoke-WebRequest @parameters
+    $status = [int]$response.StatusCode
+    Assert-Krug ($status -eq $Expected) "$Method $Route вернул $status, ожидался $Expected. $($response.Content)"
+    $report.Add('```sh')
+    $report.Add($command + ' "$api' + $Route + '"')
+    $report.Add('```')
+    $report.Add('')
+    $report.Add('```http')
+    $report.Add("HTTP $status")
+    $data = $null
+    if ($status -eq 204) {
+        Assert-Krug ($response.RawContentLength -eq 0) 'В ответе 204 обнаружено тело.'
+    } else {
+        $report.Add([string]$response.Content)
+        $data = $response.Content | ConvertFrom-Json
+        if ($null -ne $data.total) {
+            Assert-Krug ($data.total -eq $data.items.Count) 'Количество элементов не совпало с total.'
+        }
+    }
+    $report.Add('```')
+    $report.Add('')
+    return $data
+}
+
+if (!$AfterRestart) {
+    $report.Add('# Проверка API на демонстрационных данных')
+    $report.Add('')
+    $report.Add('Запросы выполнены по порядку на чистом стенде с DEMO_SEED=true. Ниже приведены команды для Bash, HTTP-коды и тела ответов. Заголовки ответов опущены. Сгенерированные коды и номера записей при повторении могут отличаться.')
+    $report.Add('')
+    $report.Add('```sh')
+    $report.Add('api=http://127.0.0.1:8080/api/v1')
+    $report.Add('```')
+    $report.Add('')
+    Add-KrugSection 'Постоянный код и проверка личности'
+    $null = Invoke-KrugApi GET /me -Expected 401
+    $profile = Invoke-KrugApi GET /me 1
+    $repeat = Invoke-KrugApi GET /me 1
+    Assert-Krug ($profile.referralCode -eq 'DEMO0001' -and $repeat.referralCode -eq $profile.referralCode) 'Нужны демонстрационные профили U1–U5.'
+    Add-KrugSection 'Ошибка кода и успешная регистрация с тем же логином'
+    $null = Invoke-KrugApi POST /users -Json '{"login":"user6","referralCode":"ZZZZ9999"}' -Expected 400
+    $empty = Invoke-KrugApi GET /me/referrals 1
+    Assert-Krug ($empty.total -eq 0) 'Используйте отдельный чистый стенд.'
+    $invited = Invoke-KrugApi POST /users -Json '{"login":"user6","referralCode":"DEMO0001"}'
+    Assert-Krug ($invited.id -eq 6 -and $invited.invitedById -eq 1) 'Проверьте начальные данные.'
+    $null = Invoke-KrugApi GET /me/referrals 1
+    $null = Invoke-KrugApi GET /me/referrals 2
+    foreach ($user in 1, 6) {
+        $friends = Invoke-KrugApi GET /me/friends $user
+        Assert-Krug ($friends.total -eq 0) 'Приглашение не должно создавать дружбу.'
+    }
+    Add-KrugSection 'Регистрация без кода и занятый логин'
+    $independent = Invoke-KrugApi POST /users -Json '{"login":"user7"}'
+    Assert-Krug ($null -eq $independent.invitedById) 'У пользователя не должно быть пригласившего.'
+    $null = Invoke-KrugApi POST /users -Json '{"login":"user7"}' -Expected 409
+
+    Add-KrugSection 'Повторная отправка, входящие, проверка прав и встречная заявка'
+    $request = Invoke-KrugApi POST /friend-requests 2 '{"recipientId":3}'
+    $repeat = Invoke-KrugApi POST /friend-requests 2 '{"recipientId":3}'
+    Assert-Krug ($request.id -eq $repeat.id) 'Появилась вторая открытая заявка.'
+    $null = Invoke-KrugApi GET /me/friend-requests/incoming 3
+    $null = Invoke-KrugApi GET /me/friend-requests/incoming 2
+    $accept = "/friend-requests/$($request.id)/accept"
+    $null = Invoke-KrugApi POST $accept 4 -Expected 403
+    $null = Invoke-KrugApi POST /friend-requests 3 '{"recipientId":2}' 409
+    Add-KrugSection 'Принятие и взаимная дружба'
+    $null = Invoke-KrugApi POST $accept 3
+    $again = Invoke-KrugApi POST $accept 3
+    Assert-Krug ($again.friendshipActive -eq $true) 'Дружба не появилась.'
+    $null = Invoke-KrugApi GET /me/friends 2
+    $null = Invoke-KrugApi GET /me/friends 3
+
+    Add-KrugSection 'Отказ, отмена, новая попытка и история исходящих'
+    $request = Invoke-KrugApi POST /friend-requests 4 '{"recipientId":5}'
+    $null = Invoke-KrugApi POST "/friend-requests/$($request.id)/reject" 5
+    $request = Invoke-KrugApi POST /friend-requests 4 '{"recipientId":5}'
+    $null = Invoke-KrugApi POST "/friend-requests/$($request.id)/cancel" 4
+    $null = Invoke-KrugApi POST /friend-requests 4 '{"recipientId":5}'
+    $outgoing = Invoke-KrugApi GET /me/friend-requests/outgoing 4
+    Assert-Krug (($outgoing.items.status -join ',') -eq 'pending,cancelled,rejected') 'Неверная история заявок.'
+
+    Add-KrugSection 'Двойное удаление и повтор старого принятия'
+    $request = Invoke-KrugApi POST /friend-requests 1 '{"recipientId":6}'
+    $accept = "/friend-requests/$($request.id)/accept"
+    $null = Invoke-KrugApi POST $accept 6
+    $null = Invoke-KrugApi DELETE /me/friends/1 6 -Expected 204
+    $null = Invoke-KrugApi DELETE /me/friends/1 6 -Expected 204
+    $old = Invoke-KrugApi POST $accept 6
+    Assert-Krug ($old.status -eq 'accepted' -and !$old.friendshipActive) 'Старое принятие вернуло дружбу.'
+    $null = Invoke-KrugApi GET /me/friends 1
+    $null = Invoke-KrugApi GET /me/friends 6
+    $null = Invoke-KrugApi GET /me/referrals 1
+} else {
+    Add-KrugSection 'Проверка после перезапуска'
+    $report.Add('В том же каталоге выполните `docker compose restart app` и дождитесь запуска. Для проверки с перезапуском БД выполните `docker compose down` и `docker compose up -d`, сохраняя именованный том. Повторите чтение данных.')
+    $report.Add('')
+    $profile = Invoke-KrugApi GET /me 1
+    $invited = Invoke-KrugApi GET /me 6
+    $referrals = Invoke-KrugApi GET /me/referrals 1
+    $left = Invoke-KrugApi GET /me/friends 2
+    $right = Invoke-KrugApi GET /me/friends 3
+    $incoming = Invoke-KrugApi GET /me/friend-requests/incoming 5
+    $history = Invoke-KrugApi GET /me/friend-requests/outgoing 4
+    $removed = Invoke-KrugApi GET /me/friend-requests/outgoing 1
+    Assert-Krug ($profile.referralCode -eq 'DEMO0001' -and $invited.invitedById -eq 1) 'Не сохранилась регистрация.'
+    Assert-Krug ($referrals.total -eq 1 -and $referrals.items[0].id -eq 6) 'Не сохранилось приглашение.'
+    Assert-Krug ($left.items[0].id -eq 3 -and $right.items[0].id -eq 2) 'Не сохранилась дружба.'
+    Assert-Krug ($incoming.total -eq 1 -and $history.total -eq 3) 'Не сохранились заявки.'
+    Assert-Krug ($removed.items[0].status -eq 'accepted' -and !$removed.items[0].friendshipActive) 'Потеряно старое решение.'
+}
+
+$report
