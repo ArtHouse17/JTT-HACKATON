@@ -1,0 +1,20 @@
+[INFO] --- surefire:3.5.4:test (default-test) @ krug ---
+[INFO] Running ru.krug.AccessAndRollbackTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.61 s -- in ru.krug.AccessAndRollbackTest
+[INFO] Running ru.krug.ConcurrencyTest
+[INFO] Tests run: 140, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 52.63 s -- in ru.krug.ConcurrencyTest
+[INFO] Running ru.krug.FriendApiTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.15 s -- in ru.krug.FriendApiTest
+[INFO] Running ru.krug.MigrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.22 s -- in ru.krug.MigrationTest
+[INFO] Running ru.krug.UserApiTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.794 s -- in ru.krug.UserApiTest
+[INFO] Tests run: 165, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- failsafe:3.5.4:integration-test (default) @ krug ---
+[INFO] Running ru.krug.PersistenceIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.08 s -- in ru.krug.PersistenceIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- failsafe:3.5.4:verify (default) @ krug ---
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:08 min
+[INFO] Finished at: 2026-12-12T15:40:05+03:00
