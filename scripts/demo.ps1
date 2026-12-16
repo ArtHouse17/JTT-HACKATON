@@ -62,18 +62,18 @@ function Invoke-KrugApi([string]$Method, [string]$Route, [int]$User = 0, [string
 if (!$AfterRestart) {
     $report.Add('# Проверка API на демонстрационных данных')
     $report.Add('')
-    $report.Add('Запросы выполнены по порядку на чистом стенде с DEMO_SEED=true. Ниже приведены команды для Bash, HTTP-коды и тела ответов. Заголовки ответов опущены. Сгенерированные коды и номера записей при повторении могут отличаться.')
+    $report.Add('Для повторения нужны новая база с `DEMO_SEED=true` и Bash. Выполняйте команды по порядку. В первом запросе сервер вернёт `401`, потому что в нём нет `X-User-Id`. Два следующих запроса показывают, что код у `user1` остаётся прежним. Под каждой командой указаны HTTP-статус и тело ответа без заголовков. Коды новых пользователей и номера записей у вас могут отличаться.')
     $report.Add('')
     $report.Add('```sh')
     $report.Add('api=http://127.0.0.1:8080/api/v1')
     $report.Add('```')
     $report.Add('')
-    Add-KrugSection 'Постоянный код и проверка личности'
+    Add-KrugSection 'Как получить свой код'
     $null = Invoke-KrugApi GET /me -Expected 401
     $profile = Invoke-KrugApi GET /me 1
     $repeat = Invoke-KrugApi GET /me 1
     Assert-Krug ($profile.referralCode -eq 'DEMO0001' -and $repeat.referralCode -eq $profile.referralCode) 'Нужны демонстрационные профили U1–U5.'
-    Add-KrugSection 'Ошибка кода и успешная регистрация с тем же логином'
+    Add-KrugSection 'После ошибки в коде логин остаётся свободным'
     $null = Invoke-KrugApi POST /users -Json '{"login":"user6","referralCode":"ZZZZ9999"}' -Expected 400
     $empty = Invoke-KrugApi GET /me/referrals 1
     Assert-Krug ($empty.total -eq 0) 'Используйте отдельный чистый стенд.'
@@ -85,12 +85,12 @@ if (!$AfterRestart) {
         $friends = Invoke-KrugApi GET /me/friends $user
         Assert-Krug ($friends.total -eq 0) 'Приглашение не должно создавать дружбу.'
     }
-    Add-KrugSection 'Регистрация без кода и занятый логин'
+    Add-KrugSection 'Регистрация без приглашения и повтор с тем же логином'
     $independent = Invoke-KrugApi POST /users -Json '{"login":"user7"}'
     Assert-Krug ($null -eq $independent.invitedById) 'У пользователя не должно быть пригласившего.'
     $null = Invoke-KrugApi POST /users -Json '{"login":"user7"}' -Expected 409
 
-    Add-KrugSection 'Повторная отправка, входящие, проверка прав и встречная заявка'
+    Add-KrugSection 'Кто видит заявку и кто может её принять'
     $request = Invoke-KrugApi POST /friend-requests 2 '{"recipientId":3}'
     $repeat = Invoke-KrugApi POST /friend-requests 2 '{"recipientId":3}'
     Assert-Krug ($request.id -eq $repeat.id) 'Появилась вторая открытая заявка.'
@@ -99,14 +99,14 @@ if (!$AfterRestart) {
     $accept = "/friend-requests/$($request.id)/accept"
     $null = Invoke-KrugApi POST $accept 4 -Expected 403
     $null = Invoke-KrugApi POST /friend-requests 3 '{"recipientId":2}' 409
-    Add-KrugSection 'Принятие и взаимная дружба'
+    Add-KrugSection 'После принятия оба пользователя видят друг друга в друзьях'
     $null = Invoke-KrugApi POST $accept 3
     $again = Invoke-KrugApi POST $accept 3
     Assert-Krug ($again.friendshipActive -eq $true) 'Дружба не появилась.'
     $null = Invoke-KrugApi GET /me/friends 2
     $null = Invoke-KrugApi GET /me/friends 3
 
-    Add-KrugSection 'Отказ, отмена, новая попытка и история исходящих'
+    Add-KrugSection 'Три заявки от user4 к user5'
     $request = Invoke-KrugApi POST /friend-requests 4 '{"recipientId":5}'
     $null = Invoke-KrugApi POST "/friend-requests/$($request.id)/reject" 5
     $request = Invoke-KrugApi POST /friend-requests 4 '{"recipientId":5}'
@@ -115,7 +115,7 @@ if (!$AfterRestart) {
     $outgoing = Invoke-KrugApi GET /me/friend-requests/outgoing 4
     Assert-Krug (($outgoing.items.status -join ',') -eq 'pending,cancelled,rejected') 'Неверная история заявок.'
 
-    Add-KrugSection 'Двойное удаление и повтор старого принятия'
+    Add-KrugSection 'Повторное принятие старой заявки не восстанавливает дружбу'
     $request = Invoke-KrugApi POST /friend-requests 1 '{"recipientId":6}'
     $accept = "/friend-requests/$($request.id)/accept"
     $null = Invoke-KrugApi POST $accept 6
@@ -128,7 +128,7 @@ if (!$AfterRestart) {
     $null = Invoke-KrugApi GET /me/referrals 1
 } else {
     Add-KrugSection 'Проверка после перезапуска'
-    $report.Add('В том же каталоге выполните `docker compose restart app` и дождитесь запуска. Для проверки с перезапуском БД выполните `docker compose down` и `docker compose up -d`, сохраняя именованный том. Повторите чтение данных.')
+    $report.Add('В корне проекта выполните `docker compose restart app`. Когда сервис запустится, повторите восемь запросов ниже. Чтобы перезапустить ещё и PostgreSQL, выполните `docker compose down`, затем `docker compose up -d`. Сохраните том `pgdata` и сравните ответы с первым прогоном.')
     $report.Add('')
     $profile = Invoke-KrugApi GET /me 1
     $invited = Invoke-KrugApi GET /me 6
