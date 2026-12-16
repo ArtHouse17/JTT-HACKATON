@@ -1,0 +1,42 @@
+[INFO] Copying 9 resources from frontend\dist to target\classes\web
+[INFO] --- surefire:3.5.4:test (default-test) @ krug ---
+[INFO] Running ru.krug.AccessAndRollbackTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.61 s -- in ru.krug.AccessAndRollbackTest
+[INFO] Running ru.krug.ConcurrencyTest
+[INFO] Tests run: 140, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 47.25 s -- in ru.krug.ConcurrencyTest
+[INFO] Running ru.krug.FriendApiTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.208 s -- in ru.krug.FriendApiTest
+[INFO] Running ru.krug.MigrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.74 s -- in ru.krug.MigrationTest
+[INFO] Running ru.krug.UserApiTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.724 s -- in ru.krug.UserApiTest
+[INFO] Tests run: 165, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- failsafe:3.5.4:integration-test (default) @ krug ---
+[INFO] Running ru.krug.PersistenceIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.26 s -- in ru.krug.PersistenceIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- failsafe:3.5.4:verify (default) @ krug ---
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:56 min
+[INFO] Finished at: 2026-12-16T19:50:26+03:00
+
+Running 18 tests using 1 worker
+  ok  1 tests\friends.spec.ts:4:1 › Две вкладки, встречная заявка и удаление друга с сохранением приглашения (29.8s)
+  ok  2 tests\friends.spec.ts:68:1 › Отмена, устаревшее решение, повторная отправка и отказ оставляют две строки в истории (9.2s)
+  ok  3 tests\friends.spec.ts:96:1 › Отказ в действии сохраняет профиль, а потеря доступа открывает вход по ID (551ms)
+  ok  4 tests\layout.spec.ts:19:3 › Ширина 320 пикселей, размер текста 100% (681ms)
+  ok  5 tests\layout.spec.ts:19:3 › Ширина 360 пикселей, размер текста 100% (771ms)
+  ok  6 tests\layout.spec.ts:19:3 › Ширина 1200 пикселей, размер текста 100% (716ms)
+  ok  7 tests\layout.spec.ts:19:3 › Ширина 320 пикселей, размер текста 200% (708ms)
+  ok  8 tests\layout.spec.ts:19:3 › Ширина 360 пикселей, размер текста 200% (680ms)
+  ok  9 tests\layout.spec.ts:19:3 › Ширина 1200 пикселей, размер текста 200% (822ms)
+  ok 10 tests\registration.spec.ts:4:1 › Прямые ссылки открывают клиент, а неизвестный адрес API возвращает JSON (37ms)
+  ok 11 tests\registration.spec.ts:16:1 › Код из ссылки и ручной ввод дают одинаковую регистрацию (822ms)
+  ok 12 tests\registration.spec.ts:50:1 › Неверный или повторный ref требует явного выбора. Пустой код в запрос не попадает (519ms)
+  ok 13 tests\registration.spec.ts:70:1 › При ошибках регистрации логин сохраняется, фокус возвращается к нужному полю (407ms)
+  ok 14 tests\registration.spec.ts:86:1 › Копирование кода и адреса, ручное копирование при отказе браузера (405ms)
+  ok 15 tests\state.spec.ts:10:1 › Поздний ответ со списком приглашённых не попадает в другой профиль (499ms)
+  ok 16 tests\state.spec.ts:41:1 › Сбой чтения не подменяет ответ пустым списком. Повторная загрузка восстанавливает данные (582ms)
+  ok 17 tests\state.spec.ts:59:1 › При потере ответа на регистрацию клиент не отправляет запрос повторно (360ms)
+  ok 18 tests\state.spec.ts:79:1 › Пока сервер обрабатывает решение, оба действия в строке заблокированы (483ms)
+  18 passed (49.0s)
