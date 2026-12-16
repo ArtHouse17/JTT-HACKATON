@@ -26,7 +26,10 @@ final class Responses {
             ctx.attribute("requestId", id);
             ctx.header("X-Request-Id", id).header("Cache-Control", "no-store");
         });
-        config.routes.beforeMatched(ctx -> ctx.attribute("route", ctx.endpoints().matchedHttpEndpoint().path));
+        config.routes.beforeMatched(ctx -> {
+            var endpoint = ctx.endpoints().matchedHttpEndpoint();
+            ctx.attribute("route", endpoint == null ? "Статический файл" : endpoint.path);
+        });
         config.requestLogger.http((ctx, ms) -> {
             String route = ctx.attribute("route");
             String problem = ctx.attribute("problem");

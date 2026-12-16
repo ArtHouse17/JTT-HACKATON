@@ -1,8 +1,10 @@
 package ru.krug.http;
 
 import io.javalin.Javalin;
+import io.javalin.config.JavalinConfig;
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
+import io.javalin.http.staticfiles.Location;
 import ru.krug.friends.FriendRequest.Status;
 import ru.krug.friends.FriendService;
 import ru.krug.users.Profile;
@@ -10,6 +12,8 @@ import ru.krug.users.UserService;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 
 public final class Api {
@@ -28,6 +32,7 @@ public final class Api {
         return Javalin.create(config -> {
             config.startup.showJavalinBanner = false;
             Responses.configure(config);
+            addClient(config);
             var routes = config.routes;
             routes.get("/openapi.yaml", ctx -> ctx.contentType("application/yaml; charset=utf-8").result(contract));
             routes.post(BASE + "/users", ctx -> {
@@ -53,6 +58,22 @@ public final class Api {
                 ctx.status(204);
             }));
         });
+    }
+
+    private static void addClient(JavalinConfig config) {
+        try (var stream = Api.class.getResourceAsStream("/web/index.html")) {
+            if (stream == null) {
+                return;
+            }
+            String html = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            config.staticFiles.add("/web", Location.CLASSPATH);
+            for (String route : List.of("/", "/join", "/session", "/friends", "/referrals",
+                    "/requests", "/requests/incoming", "/requests/outgoing")) {
+                config.routes.get(route, ctx -> ctx.html(html));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Не удалось прочитать страницу приложения.", e);
+        }
     }
 
     private static byte[] contract() {
