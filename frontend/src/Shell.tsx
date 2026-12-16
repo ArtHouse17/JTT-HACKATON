@@ -1,14 +1,13 @@
-import { useIsFetching, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronDown, Link2, Mail, RotateCw, Users, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
-import type { FriendRequest, List, Profile } from './api'
+import type { Profile } from './api'
 import { incomingQuery, profileQuery, useSession } from './session'
 import { Avatar, Brand, LoadError, Loading } from './ui'
 
 interface PersonalData {
   me: Profile
-  incoming: UseQueryResult<List<FriendRequest>>
 }
 
 export function usePersonalData() {
@@ -43,7 +42,7 @@ function Shell({ id }: { id: number }) {
   return (
     <>
       <header className="topbar">
-        <div className="frame flex min-h-[3.8rem] items-center justify-between tablet:min-h-[5.125rem]">
+        <div className="frame flex min-h-[3.8rem] items-center justify-between @tablet:min-h-[5.125rem]">
           <Link to="/friends" aria-label="Круг, друзья" className="flex"><Brand /></Link>
           <nav className="navigation" aria-label="Разделы">
             <NavLink to="/friends"><Users size={19} aria-hidden="true" />Друзья</NavLink>
@@ -56,7 +55,7 @@ function Shell({ id }: { id: number }) {
           <ProfileMenu key={pathname} me={me.data} />
         </div>
       </header>
-      <main className="frame pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 tablet:pt-9.5 tablet:pb-12">
+      <main className="frame pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 @tablet:pt-9.5 @tablet:pb-12">
         {me.isError && <LoadError retry={me.refetch} busy={me.isFetching} />}
         {incoming.isError && pathname !== '/requests/incoming' && (
           <div className="flex flex-wrap items-center gap-3 pb-4 text-sm" role="alert">
@@ -64,7 +63,7 @@ function Shell({ id }: { id: number }) {
             <button type="button" className="text-link" onClick={() => incoming.refetch()}>Повторить</button>
           </div>
         )}
-        <Outlet context={{ me: me.data, incoming } satisfies PersonalData} />
+        <Outlet context={{ me: me.data } satisfies PersonalData} />
       </main>
     </>
   )
@@ -101,8 +100,10 @@ function ProfileMenu({ me }: { me: Profile }) {
   }, [open])
 
   function leave(to: string) {
-    change(null)
-    navigate(to, { replace: true })
+    startTransition(() => {
+      change(null)
+      navigate(to, { replace: true })
+    })
   }
 
   return (
@@ -112,8 +113,8 @@ function ProfileMenu({ me }: { me: Profile }) {
         onClick={() => setOpen(!open)}>
         <Avatar person={me} />
         <span className="min-w-0 text-left">
-          <span className="hidden truncate font-bold tablet:block">{me.login}</span>
-          <span className="block text-sm font-semibold tablet:font-normal tablet:text-muted">ID {me.id}</span>
+          <span className="hidden truncate font-bold @tablet:block">{me.login}</span>
+          <span className="block text-sm font-semibold @tablet:font-normal @tablet:text-muted">ID {me.id}</span>
         </span>
         <ChevronDown size={17} className={`ml-auto text-muted ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
@@ -121,11 +122,11 @@ function ProfileMenu({ me }: { me: Profile }) {
         <section className="panel profile-menu" id="profile" aria-labelledby="profile-title">
           <div className="flex items-center justify-between">
             <h2 id="profile-title">Мой профиль</h2>
-            <button aria-label="Закрыть профиль" className="icon-btn -mr-2.5 text-muted hover:bg-lilac" onClick={close}>
+            <button aria-label="Закрыть профиль" className="icon-btn @[18rem]:-mr-2.5 text-muted hover:bg-lilac" onClick={close}>
               <X size={20} />
             </button>
           </div>
-          <p className="wrap-anywhere pb-2 font-semibold tablet:hidden">{me.login}</p>
+          <p className={`wrap-anywhere pb-2 font-semibold ${me.login.length < 9 ? '@tablet:hidden' : ''}`}>{me.login}</p>
           {me.invitedById && me.invitedByLogin ? (
             <div className="my-3 rounded-[.875rem] bg-lilac p-4.5">
               <p className="mb-3.5 text-[.9375rem] font-semibold text-accent">Вас пригласил</p>
@@ -162,13 +163,13 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle: string
   const busy = useIsFetching({ queryKey: [me.id] }) > 0
 
   return (
-    <div className="mb-5.5 flex items-start justify-between gap-4 tablet:mb-8">
-      <div>
-        <h1 className="text-[1.6875rem] leading-[1.4] tablet:text-[2.3125rem] tablet:leading-[1.25]">{title}</h1>
-        <p className="mt-2 hidden text-[1.0625rem] text-muted tablet:block">{subtitle}</p>
+    <div className="mb-4.5 flex flex-wrap items-start justify-between gap-4 @tablet:mb-7">
+      <div className="min-w-0">
+        <h1 className="@[18rem]:text-[1.6875rem] leading-[1.4] @tablet:text-[2.3125rem] @tablet:leading-[1.25]">{title}</h1>
+        <p className="mt-2 hidden text-[1.0625rem] text-muted @tablet:block">{subtitle}</p>
       </div>
       <button onClick={() => client.invalidateQueries({ queryKey: [me.id] })} disabled={busy}
-        type="button" className="icon-btn -mr-1.5 hover:bg-lilac tablet:mt-1 tablet:mr-0 tablet:border-line tablet:bg-white"
+        type="button" className="icon-btn hover:bg-lilac @tablet:mt-1 @tablet:border-line @tablet:bg-white"
         aria-label={busy ? 'Обновление данных' : 'Обновить данные'} title="Обновить данные">
         <RotateCw size={18} className={busy ? 'motion-safe:animate-spin' : ''} />
       </button>

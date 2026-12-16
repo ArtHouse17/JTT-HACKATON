@@ -25,7 +25,7 @@ export function EmptyRequests({ incoming, retry }: { incoming: boolean; retry: (
   return (
     <EmptyList title={incoming ? 'Нет новых заявок' : 'Исходящих заявок пока нет'} icon={Mail}>
       <p>{incoming ? 'Когда вам отправят заявку, она появится здесь.' : 'Отправьте первую заявку в разделе «Друзья».'}</p>
-      <button className="btn quiet mt-7 min-w-44" type="button" onClick={retry}>Обновить</button>
+      <button className="btn quiet mt-7 min-w-[min(100%,11rem)]" type="button" onClick={retry}>Обновить</button>
     </EmptyList>
   )
 }

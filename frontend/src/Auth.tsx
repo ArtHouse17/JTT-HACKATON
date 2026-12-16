@@ -23,7 +23,7 @@ export function Auth({ register = false }: { register?: boolean }) {
             Приглашайте<br />своих друзей
           </p>
           <p className="mt-5 pl-0.5 text-lg leading-[1.5] text-[#ede8ff]">
-            Поделитесь ссылкой, а потом<br className="hidden lg:block" /> отправьте заявку в друзья.
+            Поделитесь ссылкой, а потом<br className="hidden @[64rem]:block" /> отправьте заявку в друзья.
           </p>
           <WelcomeArt />
         </aside>

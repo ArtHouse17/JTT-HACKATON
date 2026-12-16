@@ -46,14 +46,14 @@ function AddFriend() {
 
   return (
     <aside className="min-w-0 space-y-5.5">
-      <section className="panel p-[1.1875rem] tablet:p-[1.6875rem]">
+      <section className="panel p-[1.1875rem] @tablet:p-[1.6875rem]">
         <h2>Добавить друга</h2>
-        <p className="mt-3 hidden text-muted tablet:block">Спросите у знакомого его ID.</p>
-        <form className="mt-6 tablet:mt-7" onSubmit={submit} noValidate>
+        <p className="mt-3 hidden text-muted @tablet:block">Спросите у знакомого его ID.</p>
+        <form className="mt-6" onSubmit={submit} noValidate>
           <Field id="recipient" label="ID пользователя" icon={Hash} inputMode="numeric"
             placeholder="Например, 24" autoComplete="off" value={input} readOnly={send.isPending}
             error={error} onChange={event => { setInput(event.target.value); setError(''); send.reset() }} />
-          <button disabled={send.isPending} className="btn primary mt-4 w-full tablet:mt-7" type="submit">
+          <button disabled={send.isPending} className="btn primary mt-4 w-full @tablet:mt-6" type="submit">
             {send.isPending ? 'Отправляем…' : 'Отправить заявку'}
           </button>
         </form>
@@ -74,7 +74,7 @@ function AddFriend() {
           <Link className="text-link mt-4" to="/requests/outgoing">Перейти в исходящие <ArrowRight size={17} /></Link>
         </div>
       ) : (
-        <div className="relative rounded-[1.125rem] bg-lilac p-5 tablet:p-7">
+        <div className="relative rounded-[1.125rem] bg-lilac p-5 @tablet:px-7 @tablet:py-6">
           <span className="absolute top-2 right-7 text-[2rem] text-accent" aria-hidden="true">✦</span>
           <p className="pr-8 text-lg font-bold leading-tight">Ещё нет профиля?</p>
           <p className="mt-3 text-[.9375rem] text-muted">Пригласите знакомого по ссылке.</p>
@@ -104,9 +104,9 @@ function RemoveDialog({ friend, busy, cancel, remove }: {
   return (
     <dialog ref={dialog} aria-labelledby="remove-title" aria-describedby="remove-description"
       onCancel={event => { event.preventDefault(); if (!busy) cancel() }}
-      className="m-auto w-[min(30.25rem,calc(100%-2rem))] max-w-none rounded-[1.5rem] border border-line bg-white p-5 text-ink backdrop:bg-ink/50 sm:p-8">
+      className="m-auto w-[min(30.25rem,calc(100%-2rem))] max-w-none rounded-[1.5rem] border border-line bg-white p-5 text-ink backdrop:bg-ink/50 @[40rem]:p-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="remove-title" className="sm:text-[1.625rem]">Удалить из друзей?</h2>
+        <h2 id="remove-title" className="@[40rem]:text-[1.625rem]">Удалить из друзей?</h2>
         <button disabled={busy} aria-label="Закрыть" className="icon-btn -mr-3 text-muted hover:bg-paper" onClick={cancel}>
           <X size={22} />
         </button>
@@ -114,7 +114,7 @@ function RemoveDialog({ friend, busy, cancel, remove }: {
       <p className="mt-5 leading-[1.7] wrap-anywhere" id="remove-description">
         Вы и {friend.login} исчезнете из списков друзей друг друга. Приглашение сохранится.
       </p>
-      <div className="mt-8 grid grid-cols-2 gap-3.5 sm:mt-14">
+      <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3.5 @[40rem]:mt-14">
         <button ref={keep} className="btn secondary px-1" disabled={busy} onClick={cancel}>Оставить</button>
         <button className="btn danger px-1" disabled={busy} onClick={remove}>{busy ? 'Удаляем…' : 'Удалить'}</button>
       </div>
@@ -154,15 +154,15 @@ export function Friends() {
   return (
     <>
       <PageTitle title="Друзья" subtitle="Здесь видны все, с кем вы сейчас дружите." />
-      <div className="grid items-start gap-6 tablet:grid-cols-[minmax(0,1fr)_minmax(19rem,35.9%)]">
-        <div className="min-w-0 max-tablet:order-2">
+      <div className="grid items-start gap-6 @tablet:grid-cols-[minmax(0,1fr)_minmax(19rem,35.9%)]">
+        <div className="min-w-0 @max-tablet:order-2">
           <PeopleList title="Мои друзья" query={friends}
             empty={<EmptyList title="Друзей пока нет">Отправьте заявку по ID или <Link to="/requests/incoming" className="font-semibold text-accent hover:underline">проверьте входящие</Link>.</EmptyList>}
             action={person => (
               <button type="button" aria-label={`Удалить ${person.login} из друзей`} disabled={friends.isError}
-                className="btn min-h-10 border-[#eed9df] px-3 text-danger hover:bg-[#fdebf0] tablet:min-w-[8.25rem]"
+                className="btn min-h-10 border-[#eed9df] px-3 text-danger hover:bg-[#fdebf0] @tablet:min-w-[8.25rem]"
                 onClick={event => { trigger.current = event.currentTarget; select(person) }}>
-                <UserRoundMinus size={17} aria-hidden="true" /><span className="max-sm:sr-only">Удалить</span>
+                <UserRoundMinus size={17} aria-hidden="true" /><span className="@max-[40rem]:sr-only">Удалить</span>
               </button>
             )} />
         </div>

@@ -41,13 +41,13 @@ function InviteCode({ code }: { code: string }) {
       <InviteArt />
       <div className="relative">
         <p className="text-[#ede8ff]">Ваш постоянный код</p>
-        <div className="mt-2.5 mb-6 flex items-center gap-3 tablet:gap-11">
+        <div className="mt-2.5 mb-6 flex items-center gap-3 @tablet:gap-11">
           <strong className="personal-code">{code}</strong>
           <button aria-label="Скопировать код" title="Скопировать код" className="icon-btn bg-white/15 hover:bg-white/25"
             onClick={() => copy(code)}><Copy size={19} /></button>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button className="btn min-w-0 gap-5 bg-glow px-6 text-ink hover:bg-[#e5ffac] max-tablet:w-full"
+          <button className="btn min-w-0 gap-5 bg-glow px-6 text-ink hover:bg-[#e5ffac] @max-tablet:w-full"
             onClick={() => copy(url.href)}>
             <Link2 size={19} aria-hidden="true" />Скопировать ссылку
           </button>
@@ -78,7 +78,7 @@ export function Referrals() {
           empty={<EmptyList title="Пока никто не зарегистрировался по вашему коду">Скопируйте ссылку и отправьте её знакомым.</EmptyList>}
           action={() => (
             <span className="flex items-center gap-3 text-[.9375rem] text-success">
-              <Check size={18} aria-hidden="true" /><span className="max-sm:sr-only">По приглашению</span>
+              <Check size={18} aria-hidden="true" /><span className="@max-[40rem]:sr-only">По приглашению</span>
             </span>
           )} />
       </div>

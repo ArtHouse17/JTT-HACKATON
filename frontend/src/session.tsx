@@ -43,23 +43,30 @@ function initialIdentity(): Identity {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [identity, setIdentity] = useState(initialIdentity)
-  const [message, notify] = useState('')
+  const current = useRef(identity)
+  const [message, setMessage] = useState('')
 
   useEffect(() => {
     if (!message) return
-    const timer = window.setTimeout(() => notify(''), 5000)
+    const timer = window.setTimeout(() => setMessage(''), 5000)
     return () => window.clearTimeout(timer)
   }, [message])
 
+  function notify(text: string) {
+    if (current.current === identity) setMessage(text)
+  }
+
   function change(profile: Profile | null, notice = '') {
-    setIdentity(profile ? { id: profile.id, profile } : { id: null })
+    if (current.current !== identity) return
+    current.current = profile ? { id: profile.id, profile } : { id: null }
+    setIdentity(current.current)
     try {
       if (profile) sessionStorage.setItem(storageKey, String(profile.id))
       else sessionStorage.removeItem(storageKey)
     } catch {
       if (profile) notice += ' Браузер не сохранит вход после перезагрузки.'
     }
-    notify(notice)
+    setMessage(notice)
   }
 
   return (

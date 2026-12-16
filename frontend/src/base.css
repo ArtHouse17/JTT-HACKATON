@@ -30,11 +30,12 @@
   --color-danger: #ae394a;
   --color-success: #167052;
   --color-glow: #d8fa85;
-  --breakpoint-tablet: 50rem;
+  --container-tablet: 50rem;
 }
 
 @layer base {
-  body { @apply bg-paper text-ink antialiased; }
+  html { container-type: inline-size; }
+  body { @apply min-h-dvh bg-paper text-ink antialiased; overflow-wrap: anywhere; }
   button:not(:disabled), a { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   button:disabled { cursor: wait; opacity: .65; }
   :focus-visible { outline: 3px solid #8470ee; outline-offset: 3px; }
@@ -121,18 +122,39 @@
   .text-link { @apply inline-flex items-center gap-5 font-semibold text-accent hover:underline; }
 
   .toast {
-    @apply fixed left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-ink px-5 py-3 text-center text-[.9375rem] font-semibold text-white shadow-lg;
+    @apply pointer-events-none fixed left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-ink px-5 py-3 text-center text-[.9375rem] font-semibold text-white shadow-lg;
     bottom: 1.5rem;
     width: max-content;
     max-width: calc(100% - 2rem);
   }
 
-  @media (width < 50rem) {
+  @container (width < 50rem) {
     body { background: #fcfcff; }
     .frame { width: min(calc(100% - 2.25rem), 34rem); }
     .brand { font-size: 1.5rem; gap: .625rem; }
     .brand img { width: 2.4rem; }
     h2 { font-size: 1.25rem; }
     .toast { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  }
+
+  @container (width < 18rem) {
+    .frame, .auth-card { width: calc(100% - 1rem); }
+    .segments { grid-template-columns: minmax(0, 1fr); }
+    .segments a { padding-block: .4rem; }
+    .panel, .invite-code, .profile-menu { padding-inline: .5rem; }
+    .auth-body .btn, .btn { padding-inline: .35rem; max-width: 100%; }
+    .invite-code .btn { flex-wrap: wrap; }
+    .icon-btn { width: 44px; height: 44px; min-height: 44px; }
+    .profile-menu { width: calc(100vw - 1rem); }
+    .navigation a { font-size: clamp(.65rem, 5vw, .8rem); }
+    .brand { font-size: 1.125rem; gap: .3rem; }
+    .brand img { width: 1.3rem; }
+    .account-button { gap: .25rem; }
+    .account-button > svg { display: none; }
+    .personal-code { font-size: clamp(.875rem, 8.5vw, 1.25rem); }
+    .frame h1 { font-size: clamp(1rem, 10vw, 1.6875rem); }
+    .person-row > div, .request-row > div:first-child { flex-wrap: wrap; }
+    .request-row, .person-row { padding-block: 1rem; }
+    .request-row .btn, .outgoing .request-action .btn { min-width: 0; }
   }
 }

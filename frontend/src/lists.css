@@ -17,7 +17,7 @@
   .invite-code {
     @apply relative overflow-hidden rounded-[1.375rem];
     min-height: 13.3125rem;
-    padding: 1.5rem 2rem 1.875rem;
+    padding: 1.5rem 2rem 1.6rem;
   }
 
   .invite-art {
@@ -29,22 +29,24 @@
   }
   .personal-code { font-size: 2.75rem; letter-spacing: .085em; line-height: 1.25; overflow-wrap: anywhere; }
 
-  @media (width < 60rem) {
+  @container (width < 60rem) {
     .invite-art { width: 30%; }
   }
-  @media (width < 50rem) {
+  @container (width < 50rem) {
     .people-list { padding: 0 1.125rem .375rem; }
     .person-row { min-height: 5rem; }
     .person-row .avatar { width: 2.25rem; height: 2.25rem; font-size: 1rem; }
     .person-row > div { gap: .625rem; }
     .referrals .person-row { padding-right: 0; }
     .invite-code { padding: 1.25rem; }
-    .invite-art { width: 33%; top: 1.5rem; right: -.25rem; }
+    .invite-art { width: 29%; top: .5rem; right: .5rem; transform: none; }
     .personal-code { font-size: clamp(1.45rem, 7vw, 2.25rem); letter-spacing: .045em; }
     .list-heading { padding-block: 1.125rem; }
   }
-  @media (width < 23rem) {
+  @container (width < 30rem) {
     .invite-art { display: none; }
+  }
+  @container (width < 23rem) {
     .invite-code .btn { padding-inline: .5rem; gap: .5rem; }
     .personal-code { font-size: 1.25rem; }
     .person-row { flex-wrap: wrap; }

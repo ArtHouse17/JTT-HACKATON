@@ -36,12 +36,12 @@
   }
   .profile-action svg { @apply text-muted; }
 
-  @media (width >= 50rem) {
+  @container (width >= 50rem) {
     .account { width: 11.625rem; padding-left: .625rem; }
     .account::before { content: ""; @apply absolute inset-y-2.5 left-0 w-px bg-line; }
   }
 
-  @media (width < 50rem) {
+  @container (width < 50rem) {
     .topbar { background: #fcfcff; }
     .navigation {
       @apply fixed inset-x-0 bottom-0 z-30 m-0 grid grid-cols-3 gap-0 border-t border-line bg-[#fcfcff];
@@ -55,7 +55,7 @@
     .account .avatar { width: 2.125rem; height: 2.125rem; font-size: 1rem; }
     .profile-menu { top: calc(100% + 1rem); max-height: calc(100dvh - 10rem); }
   }
-  @media (width < 22rem) {
+  @container (width < 22rem) {
     .navigation a { font-size: .75rem; overflow-wrap: anywhere; }
     .account-button .avatar { display: none; }
   }

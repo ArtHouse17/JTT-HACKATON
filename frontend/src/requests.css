@@ -16,7 +16,7 @@
   .request-action .btn { min-height: 2.75rem; min-width: 9rem; }
   .outgoing .request-action .btn { min-width: 8.5rem; }
 
-  @media (width < 58rem) {
+  @container (width < 58rem) {
     .request-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
     .outgoing .request-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
     .request-action { flex-wrap: wrap; }
@@ -29,7 +29,7 @@
     .request-status { min-width: 0; }
   }
 
-  @media (width < 23rem) {
+  @container (width < 23rem) {
     .request-row, .outgoing .request-row { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
     .request-id { text-align: left; }
     .outgoing .request-action { max-width: none; justify-content: start; text-align: left; }

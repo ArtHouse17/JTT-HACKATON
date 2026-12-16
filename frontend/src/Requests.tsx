@@ -26,6 +26,15 @@ function RequestRow({ request, outgoing }: { request: FriendRequest; outgoing: b
 
   const decision = useMutation({
     mutationFn: (action: Decision) => api.decide(me.id, request.id, action),
+    onError(error) {
+      if (error instanceof ApiError) {
+        if (error.status === 401) return
+        if ([403, 404, 409].includes(error.status)) setUnavailable(true)
+        if (error.status === 409) return notify('Заявка уже обработана.')
+        if ([403, 404].includes(error.status)) return notify(error.message)
+      }
+      notify('Не удалось подтвердить действие. Обновите список заявок.')
+    },
     onSettled: async () => {
       await Promise.all([
         client.invalidateQueries(incomingQuery(me.id)),
@@ -37,16 +46,7 @@ function RequestRow({ request, outgoing }: { request: FriendRequest; outgoing: b
 
   function act(action: Decision) {
     if (decision.isPending) return
-    decision.mutate(action, {
-      onError(error) {
-        if (error instanceof ApiError) {
-          if ([403, 404, 409].includes(error.status)) setUnavailable(true)
-          if (error.status === 409) return notify('Заявка уже обработана.')
-          if (error.status === 403) return notify(error.message)
-        }
-        notify('Не удалось подтвердить действие. Обновите список заявок.')
-      },
-    })
+    decision.mutate(action)
   }
 
   const status = statusView[request.status]
@@ -88,7 +88,8 @@ function RequestRow({ request, outgoing }: { request: FriendRequest; outgoing: b
 }
 
 export function Requests({ outgoing = false }: { outgoing?: boolean }) {
-  const { me, incoming } = usePersonalData()
+  const { me } = usePersonalData()
+  const incoming = useQuery({ ...incomingQuery(me.id), enabled: !outgoing })
   const sent = useQuery({ ...outgoingQuery(me.id), enabled: outgoing })
   const list = outgoing ? sent : incoming
   const empty = list.data?.total === 0 && !list.isError
@@ -96,17 +97,17 @@ export function Requests({ outgoing = false }: { outgoing?: boolean }) {
   return (
     <div className={outgoing ? 'outgoing' : 'incoming'}>
       <PageTitle title="Заявки" subtitle="Принимайте приглашения в друзья и следите за своими заявками." />
-      <nav className="segments mb-6.5 w-full max-w-[23.5rem]" aria-label="Направление заявок">
+      <nav className={`segments w-full max-w-[23.5rem] ${outgoing ? 'mb-2.5' : 'mb-6.5'}`} aria-label="Направление заявок">
         <NavLink to="/requests/incoming">Входящие{incoming.data && ` · ${incoming.data.total}`}</NavLink>
         <NavLink to="/requests/outgoing">Исходящие</NavLink>
       </nav>
-      <section className={empty ? 'panel max-tablet:border-none max-tablet:bg-transparent max-tablet:shadow-none' : 'panel'}
+      <section className={empty ? 'panel @max-tablet:border-none @max-tablet:bg-transparent @max-tablet:shadow-none' : 'panel'}
         aria-label={outgoing ? 'Исходящие заявки' : 'Входящие заявки'}>
         {list.isPending && <Loading />}
         {list.isError && <LoadError retry={list.refetch} busy={list.isFetching} />}
         {empty && <EmptyRequests incoming={!outgoing} retry={list.refetch} />}
         {!!list.data?.total && (
-          <ul className="divide-y divide-line px-4.5 tablet:px-[1.6875rem]">
+          <ul className="divide-y divide-line px-4.5 @tablet:px-[1.6875rem]">
             {list.data.items.map(request => (
               <RequestRow key={request.id} request={request} outgoing={outgoing} />
             ))}

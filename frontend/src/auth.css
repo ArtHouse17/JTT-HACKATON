@@ -22,7 +22,7 @@
   .auth-body h1 { margin: 1.7rem 0; font-size: 1.875rem; }
   .auth-body .btn { min-height: 3.25rem; }
 
-  @media (width < 50rem) {
+  @container (width < 50rem) {
     .auth-header { min-height: 3.875rem; border-bottom: 1px solid var(--color-line); }
     .auth-card {
       display: block;
@@ -34,10 +34,10 @@
     }
     .welcome { display: none; }
     .auth-body { padding: 0; }
-    .auth-body h1 { font-size: 1.5625rem; margin: 1.875rem 0; }
+    .auth-body h1 { font-size: 1.5625rem; margin: 1.625rem 0 1.875rem; }
   }
 
-  @media (width < 22rem) {
+  @container (width < 22rem) {
     .segments a { font-size: .875rem; }
     .auth-body .btn { padding-inline: .5rem; }
   }
