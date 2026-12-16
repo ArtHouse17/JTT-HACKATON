@@ -31,6 +31,13 @@ public record Sql(Connection connection) {
         }
     }
 
+    public int update(String query, Object... params) throws SQLException {
+        try (var statement = connection.prepareStatement(query)) {
+            bind(statement, params);
+            return statement.executeUpdate();
+        }
+    }
+
     private static void bind(PreparedStatement statement, Object[] params) throws SQLException {
         for (int i = 0; i < params.length; i++) {
             statement.setObject(i + 1, params[i]);

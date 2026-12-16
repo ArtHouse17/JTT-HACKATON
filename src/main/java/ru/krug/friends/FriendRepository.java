@@ -1,6 +1,7 @@
 package ru.krug.friends;
 
 import ru.krug.db.Sql;
+import ru.krug.users.UserSummary;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -50,6 +51,36 @@ record FriendRepository(Sql sql) {
         return sql.list(REQUEST + """
                 WHERE r.recipient_id = ? AND r.status = 'pending' ORDER BY r.id DESC
                 """, FriendRepository::map, recipient);
+    }
+
+    void close(int id, FriendRequest.Status status) throws SQLException {
+        int updated = sql.update("""
+                UPDATE friend_requests
+                SET status = ?, closed_at = clock_timestamp(), friendship_active = ?
+                WHERE id = ? AND status = 'pending'
+                """, status.value(), status == FriendRequest.Status.ACCEPTED, id);
+        if (updated != 1) {
+            throw new SQLException("Не удалось закрыть открытую заявку.");
+        }
+    }
+
+    List<UserSummary> friends(int user) throws SQLException {
+        return sql.list("""
+                SELECT u.id, u.login
+                FROM friend_requests r
+                JOIN users u ON u.id = CASE WHEN r.sender_id = ? THEN r.recipient_id ELSE r.sender_id END
+                WHERE r.friendship_active AND (r.sender_id = ? OR r.recipient_id = ?)
+                ORDER BY u.id
+                """, row -> new UserSummary(row.getInt("id"), row.getString("login")), user, user, user);
+    }
+
+    void deactivate(int first, int second) throws SQLException {
+        sql.update("""
+                UPDATE friend_requests SET friendship_active = false
+                WHERE friendship_active
+                  AND LEAST(sender_id, recipient_id) = ?
+                  AND GREATEST(sender_id, recipient_id) = ?
+                """, Math.min(first, second), Math.max(first, second));
     }
 
     private static FriendRequest map(ResultSet row) throws SQLException {

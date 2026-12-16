@@ -72,6 +72,23 @@ final class HttpApi implements AutoCloseable {
         return get(user, "/friend-requests/incoming");
     }
 
+    Result decide(int user, int id, String action) {
+        return call("POST", "/friend-requests/" + id + "/" + action, null, String.valueOf(user));
+    }
+
+    Result remove(int user, int friend) {
+        return call("DELETE", "/me/friends/" + friend, null, String.valueOf(user));
+    }
+
+    void assertFriends(int user, int... friends) {
+        var list = get(user, "/friends").items(friends.length);
+        for (int i = 0; i < friends.length; i++) {
+            assertEquals(2, list.get(i).size());
+            assertEquals(friends[i], list.get(i).required("id").intValue());
+            assertEquals("user" + friends[i], list.get(i).required("login").textValue());
+        }
+    }
+
     @Override
     public void close() {
         http.close();

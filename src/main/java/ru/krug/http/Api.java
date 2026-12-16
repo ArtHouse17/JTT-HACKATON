@@ -3,12 +3,14 @@ package ru.krug.http;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
+import ru.krug.friends.FriendRequest.Status;
 import ru.krug.friends.FriendService;
 import ru.krug.users.Profile;
 import ru.krug.users.UserService;
 
 public final class Api {
     private static final String BASE = "/api/v1";
+    private static final String REQUEST = BASE + "/friend-requests/{requestId}";
     private final UserService users;
     private final FriendService friends;
 
@@ -33,7 +35,19 @@ public final class Api {
                     ctx.json(friends.send(me.id(), Input.recipient(ctx)))));
             routes.get(BASE + "/me/friend-requests/incoming", asUser((ctx, me) ->
                     Responses.list(ctx, friends.incoming(me.id()))));
+            routes.post(REQUEST + "/accept", decision(Status.ACCEPTED));
+            routes.post(REQUEST + "/reject", decision(Status.REJECTED));
+            routes.get(BASE + "/me/friends", asUser((ctx, me) ->
+                    Responses.list(ctx, friends.friends(me.id()))));
+            routes.delete(BASE + "/me/friends/{friendId}", asUser((ctx, me) -> {
+                friends.remove(me.id(), Input.target(ctx, "friendId"));
+                ctx.status(204);
+            }));
         });
+    }
+
+    private Handler decision(Status status) {
+        return asUser((ctx, me) -> ctx.json(friends.decide(me.id(), Input.target(ctx, "requestId"), status)));
     }
 
     private Handler asUser(UserAction action) {

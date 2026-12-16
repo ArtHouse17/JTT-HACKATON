@@ -55,6 +55,17 @@ final class Input {
         return new Registration(body.get("login").textValue(), code);
     }
 
+    static int target(Context context, String param) {
+        try {
+            if (context.bodyInputStream().read() != -1) {
+                throw INVALID_BODY.error();
+            }
+        } catch (IOException e) {
+            throw INVALID_BODY.error();
+        }
+        return id(context.pathParam(param), INVALID_ID);
+    }
+
     static int recipient(Context context) {
         JsonNode value = object(context, "recipientId", Set.of("recipientId")).get("recipientId");
         if (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() <= 0) {
