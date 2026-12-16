@@ -56,6 +56,26 @@ test('Сбой чтения не подменяет ответ пустым сп
   }
 })
 
+test('При потере ответа на регистрацию клиент не отправляет запрос повторно', async ({ page }) => {
+  const held = gate()
+  let attempts = 0
+  await page.route('**/api/v1/users', async route => {
+    attempts++
+    await held.wait
+    await route.abort()
+  })
+  await page.goto('/join')
+  await page.getByLabel('Логин').fill('lost_response')
+  await button(page, 'Зарегистрироваться').click()
+  await expect(button(page, 'Создаём профиль…')).toBeDisabled()
+  await page.getByLabel('Логин').press('Enter')
+  held.release()
+  await expect(page.getByRole('alert')).toContainText('Профиль мог сохраниться')
+  await expect(page.getByLabel('Логин')).toHaveValue('lost_response')
+  await expect(button(page, 'Зарегистрироваться')).toBeEnabled()
+  expect(attempts).toBe(1)
+})
+
 test('Пока сервер обрабатывает решение, оба действия в строке заблокированы', async ({ page, request }) => {
   const sender = await createUser(request)
   const recipient = await createUser(request)
