@@ -53,6 +53,10 @@ record FriendRepository(Sql sql) {
                 """, FriendRepository::map, recipient);
     }
 
+    List<FriendRequest> outgoing(int sender) throws SQLException {
+        return sql.list(REQUEST + "WHERE r.sender_id = ? ORDER BY r.id DESC", FriendRepository::map, sender);
+    }
+
     void close(int id, FriendRequest.Status status) throws SQLException {
         int updated = sql.update("""
                 UPDATE friend_requests

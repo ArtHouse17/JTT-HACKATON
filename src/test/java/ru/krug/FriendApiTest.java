@@ -146,4 +146,51 @@ class FriendApiTest extends ApiTestBase {
         }
         api.call("POST", "/friend-requests/1/accept", "{}", "1").error(400, "INVALID_BODY");
     }
+
+    @Test
+    void senderCanCancelAndSendAnotherRequest() {
+        int id = api.send(2, 3).ok().get("id").intValue();
+        api.decide(3, id, "cancel").error(403, "FORBIDDEN");
+        api.decide(4, id, "cancel").error(403, "FORBIDDEN");
+        var cancelled = api.decide(2, id, "cancel").ok();
+        assertEquals("cancelled", cancelled.get("status").textValue());
+        assertFalse(cancelled.get("friendshipActive").booleanValue());
+        assertEquals(cancelled, api.decide(2, id, "cancel").ok());
+        api.decide(3, id, "accept").error(409, "REQUEST_CLOSED");
+        api.decide(3, id, "reject").error(409, "REQUEST_CLOSED");
+        api.incoming(3).items(0);
+        var next = api.send(2, 3).ok();
+        assertNotEquals(id, next.get("id").intValue());
+        var history = api.outgoing(2).items(2);
+        assertEquals(next, history.get(0));
+        assertEquals(cancelled, history.get(1));
+    }
+
+    @Test
+    void outgoingIncludesAllStatusesAndReflectsRemoval() {
+        int accepted = api.send(1, 2).ok().get("id").intValue();
+        int rejected = api.send(1, 3).ok().get("id").intValue();
+        int cancelled = api.send(1, 4).ok().get("id").intValue();
+        var pending = api.send(1, 5).ok();
+        var yes = api.decide(2, accepted, "accept").ok();
+        var no = api.decide(3, rejected, "reject").ok();
+        var withdrawn = api.decide(1, cancelled, "cancel").ok();
+        api.decide(1, accepted, "cancel").error(409, "REQUEST_CLOSED");
+        api.decide(1, rejected, "cancel").error(409, "REQUEST_CLOSED");
+        api.decide(2, accepted, "cancel").error(403, "FORBIDDEN");
+        var history = api.outgoing(1).items(4);
+        assertEquals(pending, history.get(0));
+        assertEquals(withdrawn, history.get(1));
+        assertEquals(no, history.get(2));
+        assertEquals(yes, history.get(3));
+        api.outgoing(2).items(0);
+        for (int user = 2; user <= 4; user++) {
+            api.incoming(user).items(0);
+        }
+        assertEquals(pending, api.incoming(5).items(1).get(0));
+        assertEquals(204, api.remove(1, 2).status());
+        var removed = api.outgoing(1).items(4).get(3);
+        assertEquals("accepted", removed.get("status").textValue());
+        assertFalse(removed.get("friendshipActive").booleanValue());
+    }
 }
