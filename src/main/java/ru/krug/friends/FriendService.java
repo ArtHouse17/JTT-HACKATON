@@ -47,14 +47,20 @@ public final class FriendService {
         return database.transaction(connection -> new FriendRepository(new Sql(connection)).incoming(recipient));
     }
 
+    public List<FriendRequest> outgoing(int sender) throws SQLException {
+        return database.transaction(connection -> new FriendRepository(new Sql(connection)).outgoing(sender));
+    }
+
     public FriendRequest decide(int actor, int id, Status decision) throws SQLException {
-        if (decision != Status.ACCEPTED && decision != Status.REJECTED) {
-            throw new IllegalArgumentException("Недопустимое решение по заявке.");
-        }
         return database.transaction(connection -> {
             var requests = new FriendRepository(new Sql(connection));
             var request = requests.find(id).orElseThrow(REQUEST_NOT_FOUND::error);
-            if (request.recipientId() != actor) {
+            int authorized = switch (decision) {
+                case ACCEPTED, REJECTED -> request.recipientId();
+                case CANCELLED -> request.senderId();
+                case PENDING -> throw new IllegalArgumentException("Недопустимое решение по заявке.");
+            };
+            if (authorized != actor) {
                 throw FORBIDDEN.error();
             }
             requests.lockPair(request.senderId(), request.recipientId());

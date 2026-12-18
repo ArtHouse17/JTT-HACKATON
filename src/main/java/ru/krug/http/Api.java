@@ -35,8 +35,11 @@ public final class Api {
                     ctx.json(friends.send(me.id(), Input.recipient(ctx)))));
             routes.get(BASE + "/me/friend-requests/incoming", asUser((ctx, me) ->
                     Responses.list(ctx, friends.incoming(me.id()))));
+            routes.get(BASE + "/me/friend-requests/outgoing", asUser((ctx, me) ->
+                    Responses.list(ctx, friends.outgoing(me.id()))));
             routes.post(REQUEST + "/accept", decision(Status.ACCEPTED));
             routes.post(REQUEST + "/reject", decision(Status.REJECTED));
+            routes.post(REQUEST + "/cancel", decision(Status.CANCELLED));
             routes.get(BASE + "/me/friends", asUser((ctx, me) ->
                     Responses.list(ctx, friends.friends(me.id()))));
             routes.delete(BASE + "/me/friends/{friendId}", asUser((ctx, me) -> {
