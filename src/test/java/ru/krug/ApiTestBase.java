@@ -39,6 +39,10 @@ abstract class ApiTestBase {
         pg.execute("ALTER TABLE users ALTER COLUMN id RESTART WITH 6");
     }
 
+    int serverPort() {
+        return server.port();
+    }
+
     void useCodes(Supplier<String> generator) {
         codes = generator;
     }
