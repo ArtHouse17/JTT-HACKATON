@@ -1,0 +1,1054 @@
+openapi: 3.0.3
+info:
+  title: Круг · друзья и приглашения
+  version: 1.0.0
+  description: Все вызовы, кроме регистрации, требуют ровно одного заголовка X-User-Id.
+    Тело регистрации или отправки заявки ограничено 16 КиБ. Команды по ID не принимают тело.
+    Списки выдаются целиком. Пользователи упорядочены по возрастанию ID, заявки по убыванию ID.
+servers:
+- url: http://127.0.0.1:8080/api/v1
+  description: Локальный стенд
+tags:
+- name: Профиль
+- name: Приглашения
+- name: Заявки
+- name: Друзья
+security:
+- TestUser: []
+paths:
+  /users:
+    post:
+      tags:
+      - Профиль
+      operationId: registerUser
+      summary: Зарегистрироваться
+      description: Открытая регистрация. Сохраняет пригласившего в одной транзакции с профилем. Уникальность логина
+        проверяется без учёта регистра. Дружба не возникает.
+      security: []
+      parameters:
+      - name: ref
+        in: query
+        description: Код из ссылки. Передайте его один раз и пропустите referralCode в теле.
+        required: false
+        schema:
+          $ref: '#/components/schemas/ReferralCode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+            examples:
+              byInvitation:
+                value:
+                  login: user6
+                  referralCode: DEMO0001
+              withoutCode:
+                value:
+                  login: user7
+      responses:
+        '200':
+          description: Новый профиль и его собственный код.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              examples:
+                byInvitation:
+                  value:
+                    id: 6
+                    login: user6
+                    referralCode: Q7LM2X9A
+                    invitedById: 1
+                    invitedByLogin: user1
+                withoutCode:
+                  value:
+                    id: 7
+                    login: user7
+                    referralCode: AK1M09XV
+                    invitedById: null
+                    invitedByLogin: null
+        '400':
+          $ref: '#/components/responses/BadRegistration'
+        '409':
+          $ref: '#/components/responses/LoginTaken'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me:
+    get:
+      tags:
+      - Профиль
+      operationId: getMe
+      summary: Получить свой профиль и постоянный код
+      description: Возвращает личный код пользователя, а также ID и логин пригласившего, если он есть. Повторное чтение
+        не создаёт новый код.
+      responses:
+        '200':
+          description: Собственный профиль.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              examples:
+                direct:
+                  value:
+                    id: 1
+                    login: user1
+                    referralCode: DEMO0001
+                    invitedById: null
+                    invitedByLogin: null
+                invited:
+                  value:
+                    id: 6
+                    login: user6
+                    referralCode: Q7LM2X9A
+                    invitedById: 1
+                    invitedByLogin: user1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/referrals:
+    get:
+      tags:
+      - Приглашения
+      operationId: listReferrals
+      summary: Получить прямых приглашённых
+      description: Только успешные регистрации по коду владельца, по возрастанию ID. total равен длине items.
+      responses:
+        '200':
+          description: Список приглашённых.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+              examples:
+                one:
+                  value:
+                    total: 1
+                    items:
+                    - id: 6
+                      login: user6
+                empty:
+                  value:
+                    total: 0
+                    items: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /friend-requests:
+    post:
+      tags:
+      - Заявки
+      operationId: sendRequest
+      summary: Отправить заявку по ID
+      description: Отправитель берётся из заголовка. Открытая в том же направлении возвращается с прежним ID. Встречная
+        даёт 409. После отказа, отмены или удаления дружбы возможна новая попытка.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRequest'
+            examples:
+              toUser3:
+                value:
+                  recipientId: 3
+      responses:
+        '200':
+          description: Новая или существующая открытая заявка.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingRequest'
+              examples:
+                pending:
+                  value:
+                    id: 41
+                    senderId: 2
+                    senderLogin: user2
+                    recipientId: 3
+                    recipientLogin: user3
+                    status: pending
+                    friendshipActive: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoUser'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/friend-requests/incoming:
+    get:
+      tags:
+      - Заявки
+      operationId: listIncoming
+      summary: Получить входящие заявки
+      description: Только адресованные текущему пользователю pending, по убыванию ID заявки. total равен длине items.
+      responses:
+        '200':
+          description: Открытые входящие.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inbox'
+              examples:
+                one:
+                  value:
+                    total: 1
+                    items:
+                    - id: 41
+                      senderId: 2
+                      senderLogin: user2
+                      recipientId: 3
+                      recipientLogin: user3
+                      status: pending
+                      friendshipActive: false
+                empty:
+                  value:
+                    total: 0
+                    items: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/friend-requests/outgoing:
+    get:
+      tags:
+      - Заявки
+      operationId: listOutgoing
+      summary: Получить историю исходящих
+      description: История текущего отправителя по убыванию ID. friendshipActive относится к конкретной попытке. При
+        новой дружбе старые попытки остаются неактивными. total равен длине items.
+      responses:
+        '200':
+          description: Исходящие с текущим статусом.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Outbox'
+              examples:
+                history:
+                  value:
+                    total: 3
+                    items:
+                    - id: 41
+                      senderId: 2
+                      senderLogin: user2
+                      recipientId: 3
+                      recipientLogin: user3
+                      status: pending
+                      friendshipActive: false
+                    - id: 40
+                      senderId: 2
+                      senderLogin: user2
+                      recipientId: 3
+                      recipientLogin: user3
+                      status: rejected
+                      friendshipActive: false
+                    - id: 39
+                      senderId: 2
+                      senderLogin: user2
+                      recipientId: 3
+                      recipientLogin: user3
+                      status: cancelled
+                      friendshipActive: false
+                empty:
+                  value:
+                    total: 0
+                    items: []
+                renewed:
+                  summary: Две принятые попытки, только новая дружба действует
+                  value:
+                    total: 2
+                    items:
+                    - id: 52
+                      senderId: 2
+                      senderLogin: user2
+                      recipientId: 3
+                      recipientLogin: user3
+                      status: accepted
+                      friendshipActive: true
+                    - id: 41
+                      senderId: 2
+                      senderLogin: user2
+                      recipientId: 3
+                      recipientLogin: user3
+                      status: accepted
+                      friendshipActive: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /friend-requests/{requestId}/accept:
+    post:
+      tags:
+      - Заявки
+      operationId: acceptRequest
+      summary: Принять заявку
+      description: Первое принятие открытой заявки устанавливает accepted и friendshipActive=true. Повтор возвращает
+        текущее значение флага. После удаления оно останется false. Доступно только получателю. Тело запроса отсутствует.
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Заявка со статусом accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedRequest'
+              examples:
+                accepted:
+                  value:
+                    id: 41
+                    senderId: 2
+                    senderLogin: user2
+                    recipientId: 3
+                    recipientLogin: user3
+                    status: accepted
+                    friendshipActive: true
+                afterRemoval:
+                  value:
+                    id: 41
+                    senderId: 2
+                    senderLogin: user2
+                    recipientId: 3
+                    recipientLogin: user3
+                    status: accepted
+                    friendshipActive: false
+                  summary: Повтор принятия после удаления дружбы
+        '400':
+          $ref: '#/components/responses/BadAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NoRequest'
+        '409':
+          $ref: '#/components/responses/Closed'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /friend-requests/{requestId}/reject:
+    post:
+      tags:
+      - Заявки
+      operationId: rejectRequest
+      summary: Отклонить заявку
+      description: Получатель закрывает pending без создания дружбы. Можно отправить новую заявку. Повтор того же
+        решения разрешён. Право проверяется раньше статуса. Тело запроса отсутствует.
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Заявка со статусом rejected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RejectedRequest'
+              examples:
+                rejected:
+                  value:
+                    id: 41
+                    senderId: 2
+                    senderLogin: user2
+                    recipientId: 3
+                    recipientLogin: user3
+                    status: rejected
+                    friendshipActive: false
+        '400':
+          $ref: '#/components/responses/BadAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NoRequest'
+        '409':
+          $ref: '#/components/responses/Closed'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /friend-requests/{requestId}/cancel:
+    post:
+      tags:
+      - Заявки
+      operationId: cancelRequest
+      summary: Отменить свою заявку
+      description: Дополнительная операция. Отправитель отзывает pending. Новая попытка получит новый ID. Повтор того
+        же решения разрешён. Право проверяется раньше статуса. Тело запроса отсутствует.
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Заявка со статусом cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelledRequest'
+              examples:
+                cancelled:
+                  value:
+                    id: 41
+                    senderId: 2
+                    senderLogin: user2
+                    recipientId: 3
+                    recipientLogin: user3
+                    status: cancelled
+                    friendshipActive: false
+        '400':
+          $ref: '#/components/responses/BadAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NoRequest'
+        '409':
+          $ref: '#/components/responses/Closed'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/friends:
+    get:
+      tags:
+      - Друзья
+      operationId: listFriends
+      summary: Получить список друзей
+      description: В список входят только участники заявок с friendshipActive=true независимо от направления. Сортировка
+        по возрастанию ID друга. total равен длине items.
+      responses:
+        '200':
+          description: Друзья текущего пользователя.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+              examples:
+                one:
+                  value:
+                    total: 1
+                    items:
+                    - id: 3
+                      login: user3
+                empty:
+                  value:
+                    total: 0
+                    items: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/friends/{friendId}:
+    delete:
+      tags:
+      - Друзья
+      operationId: removeFriend
+      summary: Удалить из друзей
+      description: Любой из двух участников прекращает дружбу. Статус принятой заявки остаётся accepted, friendshipActive
+        меняется на false. Повтор для двух разных существующих пользователей даёт 204. Приглашения сохраняются.
+      parameters:
+      - $ref: '#/components/parameters/FriendId'
+      responses:
+        '204':
+          description: Дружбы нет у обоих участников. Повтор также успешен. Тело отсутствует.
+        '400':
+          $ref: '#/components/responses/BadDelete'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoUser'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    TestUser:
+      type: apiKey
+      in: header
+      name: X-User-Id
+      description: Учебная имитация личности. Введите только цифры ID от 1 до 2147483647 без префикса, например 2.
+        Не является секретом. Права проверяются отдельно по участникам заявки.
+  parameters:
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      description: Идентификатор заявки
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 41
+    FriendId:
+      name: friendId
+      in: path
+      required: true
+      description: ID другого пользователя
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 3
+  schemas:
+    Id:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 2147483647
+    Login:
+      type: string
+      minLength: 1
+      maxLength: 32
+      pattern: ^[A-Za-z0-9_]{1,32}$
+      example: user6
+    ReferralCode:
+      type: string
+      minLength: 8
+      maxLength: 8
+      pattern: ^[A-Z0-9]{8}$
+      example: DEMO0001
+    Registration:
+      type: object
+      additionalProperties: false
+      required:
+      - login
+      properties:
+        login:
+          $ref: '#/components/schemas/Login'
+        referralCode:
+          $ref: '#/components/schemas/ReferralCode'
+      description: Передайте код либо в поле referralCode, либо в параметре ref. Без приглашения пропустите оба.
+    Profile:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - login
+      - referralCode
+      - invitedById
+      - invitedByLogin
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        login:
+          $ref: '#/components/schemas/Login'
+        referralCode:
+          $ref: '#/components/schemas/ReferralCode'
+        invitedById:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+          nullable: true
+          description: ID пригласившего либо null при самостоятельной регистрации.
+        invitedByLogin:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: ^[A-Za-z0-9_]{1,32}$
+          example: user1
+          nullable: true
+          description: Логин пригласившего в исходном регистре либо null. Возвращается без его реферального кода.
+      description: Собственный профиль. При регистрации по приглашению оба поля invitedById и invitedByLogin заполнены.
+        При самостоятельной регистрации оба равны null.
+      oneOf:
+      - title: По приглашению
+        type: object
+        properties:
+          invitedById:
+            type: integer
+          invitedByLogin:
+            type: string
+      - title: Без приглашения
+        type: object
+        properties:
+          invitedById:
+            type: integer
+            nullable: true
+            enum:
+            - null
+          invitedByLogin:
+            type: string
+            nullable: true
+            enum:
+            - null
+    UserSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - login
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        login:
+          $ref: '#/components/schemas/Login'
+    CreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - recipientId
+      properties:
+        recipientId:
+          $ref: '#/components/schemas/Id'
+    FriendRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - senderId
+      - senderLogin
+      - recipientId
+      - recipientLogin
+      - status
+      - friendshipActive
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        senderId:
+          $ref: '#/components/schemas/Id'
+        senderLogin:
+          $ref: '#/components/schemas/Login'
+        recipientId:
+          $ref: '#/components/schemas/Id'
+        recipientLogin:
+          $ref: '#/components/schemas/Login'
+        status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - cancelled
+        friendshipActive:
+          type: boolean
+          readOnly: true
+          description: Действует ли дружба именно по этой заявке. После удаления остаётся accepted с флагом false.
+      oneOf:
+      - type: object
+        properties:
+          status:
+            type: string
+            enum:
+            - accepted
+      - type: object
+        properties:
+          status:
+            type: string
+            enum:
+            - pending
+            - rejected
+            - cancelled
+          friendshipActive:
+            type: boolean
+            enum:
+            - false
+    PendingRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - senderId
+      - senderLogin
+      - recipientId
+      - recipientLogin
+      - status
+      - friendshipActive
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        senderId:
+          $ref: '#/components/schemas/Id'
+        senderLogin:
+          $ref: '#/components/schemas/Login'
+        recipientId:
+          $ref: '#/components/schemas/Id'
+        recipientLogin:
+          $ref: '#/components/schemas/Login'
+        status:
+          type: string
+          enum:
+          - pending
+        friendshipActive:
+          type: boolean
+          readOnly: true
+          description: Дружба по этой заявке не действует.
+          enum:
+          - false
+    AcceptedRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - senderId
+      - senderLogin
+      - recipientId
+      - recipientLogin
+      - status
+      - friendshipActive
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        senderId:
+          $ref: '#/components/schemas/Id'
+        senderLogin:
+          $ref: '#/components/schemas/Login'
+        recipientId:
+          $ref: '#/components/schemas/Id'
+        recipientLogin:
+          $ref: '#/components/schemas/Login'
+        status:
+          type: string
+          enum:
+          - accepted
+        friendshipActive:
+          type: boolean
+          readOnly: true
+          description: Действует ли дружба именно по этой заявке. После удаления остаётся accepted с флагом false.
+    RejectedRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - senderId
+      - senderLogin
+      - recipientId
+      - recipientLogin
+      - status
+      - friendshipActive
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        senderId:
+          $ref: '#/components/schemas/Id'
+        senderLogin:
+          $ref: '#/components/schemas/Login'
+        recipientId:
+          $ref: '#/components/schemas/Id'
+        recipientLogin:
+          $ref: '#/components/schemas/Login'
+        status:
+          type: string
+          enum:
+          - rejected
+        friendshipActive:
+          type: boolean
+          readOnly: true
+          description: Дружба по этой заявке не действует.
+          enum:
+          - false
+    CancelledRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - senderId
+      - senderLogin
+      - recipientId
+      - recipientLogin
+      - status
+      - friendshipActive
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        senderId:
+          $ref: '#/components/schemas/Id'
+        senderLogin:
+          $ref: '#/components/schemas/Login'
+        recipientId:
+          $ref: '#/components/schemas/Id'
+        recipientLogin:
+          $ref: '#/components/schemas/Login'
+        status:
+          type: string
+          enum:
+          - cancelled
+        friendshipActive:
+          type: boolean
+          readOnly: true
+          description: Дружба по этой заявке не действует.
+          enum:
+          - false
+    UserList:
+      type: object
+      additionalProperties: false
+      required:
+      - total
+      - items
+      properties:
+        total:
+          type: integer
+          format: int32
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+    Inbox:
+      type: object
+      additionalProperties: false
+      required:
+      - total
+      - items
+      properties:
+        total:
+          type: integer
+          format: int32
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingRequest'
+    Outbox:
+      type: object
+      additionalProperties: false
+      required:
+      - total
+      - items
+      properties:
+        total:
+          type: integer
+          format: int32
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FriendRequest'
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          enum:
+          - INVALID_BODY
+          - INVALID_LOGIN
+          - INVALID_REFERRAL_CODE
+          - UNKNOWN_REFERRAL_CODE
+          - INVALID_ID
+          - SELF_REQUEST
+          - SELF_FRIEND
+          - UNAUTHENTICATED
+          - FORBIDDEN
+          - USER_NOT_FOUND
+          - REQUEST_NOT_FOUND
+          - ROUTE_NOT_FOUND
+          - LOGIN_TAKEN
+          - ALREADY_FRIENDS
+          - INCOMING_PENDING
+          - REQUEST_CLOSED
+          - INTERNAL_ERROR
+          - SERVICE_UNAVAILABLE
+        message:
+          type: string
+          minLength: 1
+          description: Текст для человека. Клиент принимает решения по code.
+  responses:
+    BadRegistration:
+      description: Ошибка формы, логина или кода. Пользователь не создан.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_BODY:
+              value:
+                code: INVALID_BODY
+                message: Проверьте структуру JSON и набор полей.
+            INVALID_LOGIN:
+              value:
+                code: INVALID_LOGIN
+                message: Логин должен содержать от 1 до 32 латинских букв, цифр или знаков подчёркивания.
+            INVALID_REFERRAL_CODE:
+              value:
+                code: INVALID_REFERRAL_CODE
+                message: Введите восемь заглавных латинских букв или цифр.
+            UNKNOWN_REFERRAL_CODE:
+              value:
+                code: UNKNOWN_REFERRAL_CODE
+                message: Такого кода приглашения нет.
+    BadRequest:
+      description: Ошибка структуры, ID или заявка самому себе.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_BODY:
+              value:
+                code: INVALID_BODY
+                message: Проверьте структуру JSON и набор полей.
+            INVALID_ID:
+              value:
+                code: INVALID_ID
+                message: Укажите положительный целочисленный ID в допустимом диапазоне.
+            SELF_REQUEST:
+              value:
+                code: SELF_REQUEST
+                message: Заявку нельзя отправить себе.
+    BadDelete:
+      description: Недопустимый ID, попытка удалить себя или непустое тело.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_BODY:
+              value:
+                code: INVALID_BODY
+                message: Проверьте структуру JSON и набор полей.
+            INVALID_ID:
+              value:
+                code: INVALID_ID
+                message: Укажите положительный целочисленный ID в допустимом диапазоне.
+            SELF_FRIEND:
+              value:
+                code: SELF_FRIEND
+                message: Собственный ID нельзя указывать при удалении друга.
+    BadAction:
+      description: Недопустимый ID заявки или непустое тело.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_ID:
+              value:
+                code: INVALID_ID
+                message: Укажите положительный целочисленный ID в допустимом диапазоне.
+            INVALID_BODY:
+              value:
+                code: INVALID_BODY
+                message: Проверьте структуру JSON и набор полей.
+    Unauthorized:
+      description: Заголовок отсутствует, неоднозначен, некорректен или пользователь не существует.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            UNAUTHENTICATED:
+              value:
+                code: UNAUTHENTICATED
+                message: Укажите действительный X-User-Id.
+      headers:
+        WWW-Authenticate:
+          description: Локальная учебная схема
+          schema:
+            type: string
+          example: TestUser realm="local"
+    Forbidden:
+      description: Действие доступно только соответствующему участнику заявки.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            FORBIDDEN:
+              value:
+                code: FORBIDDEN
+                message: У вас нет права на это действие с заявкой.
+    NoUser:
+      description: Целевой пользователь не найден.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            USER_NOT_FOUND:
+              value:
+                code: USER_NOT_FOUND
+                message: Пользователь не найден.
+    NoRequest:
+      description: Заявка не найдена.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            REQUEST_NOT_FOUND:
+              value:
+                code: REQUEST_NOT_FOUND
+                message: Заявка не найдена.
+    LoginTaken:
+      description: Логин занят, в том числе при повторе регистрации со своим кодом.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            LOGIN_TAKEN:
+              value:
+                code: LOGIN_TAKEN
+                message: Этот логин уже занят.
+    Conflict:
+      description: Пользователи уже друзья или открыта встречная заявка.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            ALREADY_FRIENDS:
+              value:
+                code: ALREADY_FRIENDS
+                message: Вы уже друзья.
+            INCOMING_PENDING:
+              value:
+                code: INCOMING_PENDING
+                message: У вас есть встречная заявка. Откройте входящие.
+    Closed:
+      description: Заявка закрыта другим решением.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            REQUEST_CLOSED:
+              value:
+                code: REQUEST_CLOSED
+                message: Заявка уже закрыта с другим решением.
+    Internal:
+      description: Непредвиденный сбой. Сверьте состояние после восстановления.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INTERNAL_ERROR:
+              value:
+                code: INTERNAL_ERROR
+                message: Не удалось выполнить запрос.
+    Unavailable:
+      description: Недоступна БД или исчерпан лимит генерации кода.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            SERVICE_UNAVAILABLE:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: Сервис временно недоступен. Повторите позже.
