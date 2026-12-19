@@ -31,7 +31,7 @@ final class TestCluster implements AutoCloseable {
         return new DatabaseConfig(url, "krug_app", "", "krug_migrator", "", demo);
     }
 
-    private Connection admin() throws SQLException {
+    Connection admin() throws SQLException {
         return postgres.getPostgresDatabase().getConnection();
     }
 
