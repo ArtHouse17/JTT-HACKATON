@@ -44,6 +44,18 @@ class AccessAndRollbackTest extends ApiTestBase {
     }
 
     @Test
+    void unavailableDatabaseDoesNotLookLikeAnEmptyList() throws Exception {
+        pg.execute("ALTER ROLE krug_app NOLOGIN");
+        try {
+            pg.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'krug_app'");
+            api.get(1, "/friends").error(503, "SERVICE_UNAVAILABLE");
+        } finally {
+            pg.execute("ALTER ROLE krug_app LOGIN");
+        }
+        api.get(1, "/friends").items(0);
+    }
+
+    @Test
     void failedCommitLeavesNoUserAndNoDecision() throws Exception {
         int id = api.send(2, 3).ok().get("id").intValue();
         pg.execute("""
