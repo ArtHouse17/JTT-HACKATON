@@ -84,6 +84,19 @@ class FriendApiTest extends ApiTestBase {
     }
 
     @Test
+    void friendsAppearInIdOrderAcrossBothDirections() {
+        int sent = api.send(2, 5).ok().get("id").intValue();
+        int received = api.send(1, 2).ok().get("id").intValue();
+        api.decide(5, sent, "accept").ok();
+        api.decide(2, received, "accept").ok();
+        api.assertFriends(2, 1, 5);
+        assertEquals(204, api.remove(2, 5).status());
+        api.assertFriends(2, 1);
+        api.assertFriends(1, 2);
+        api.assertFriends(5);
+    }
+
+    @Test
     void rejectionKeepsHistoryAndAllowsNewAttempt() throws Exception {
         int id = api.send(2, 3).ok().get("id").intValue();
         var rejected = api.decide(3, id, "reject").ok();
