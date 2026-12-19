@@ -27,9 +27,13 @@ final class Responses {
             ctx.header("X-Request-Id", id).header("Cache-Control", "no-store");
         });
         config.routes.beforeMatched(ctx -> ctx.attribute("route", ctx.endpoints().matchedHttpEndpoint().path));
-        config.requestLogger.http((ctx, ms) -> LOG.info("Запрос {} {} {} → {} {} за {} мс",
-                ctx.attribute("requestId"), ctx.method(), ctx.attribute("route"), ctx.statusCode(),
-                ctx.attribute("problem"), Math.round(ms)));
+        config.requestLogger.http((ctx, ms) -> {
+            String route = ctx.attribute("route");
+            String problem = ctx.attribute("problem");
+            LOG.info("Запрос {} {} {} → {}{} за {} мс", ctx.attribute("requestId"), ctx.method(),
+                    route == null ? "?" : route, ctx.statusCode(), problem == null ? "" : " " + problem,
+                    Math.round(ms));
+        });
 
         config.routes.exception(Problem.Failure.class, (e, ctx) -> error(ctx, e.problem));
         config.routes.exception(HttpResponseException.class, (e, ctx) -> error(ctx, switch (e.getStatus()) {
