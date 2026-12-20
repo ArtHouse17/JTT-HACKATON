@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "./auth.css";
+@import "./shell.css";
+@import "./lists.css";
+@import "./requests.css";
 
 @font-face {
   font-family: "Noto Sans";
