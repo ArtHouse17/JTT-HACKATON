@@ -1,0 +1,44 @@
+@layer components {
+  .auth-header { @apply flex items-center; min-height: 6.125rem; }
+  .auth-card {
+    display: grid;
+    grid-template-columns: 44.35% minmax(0, 1fr);
+    width: min(calc(100% - 3rem), 64rem);
+    min-height: 38.5rem;
+    margin: .875rem auto 3rem;
+    background: white;
+    border-radius: 1.625rem;
+    box-shadow: 0 0 0 1px var(--color-line), 0 3px #eeeef5;
+  }
+
+  .welcome {
+    @apply flex flex-col items-start;
+    border-radius: inherit;
+    padding: 2.625rem 9.25% 1.5rem;
+  }
+
+  .welcome-art { width: 95%; margin-top: 1.25rem; align-self: center; }
+  .auth-body { padding: 3.0625rem 10.8%; }
+  .auth-body h1 { margin: 1.7rem 0; font-size: 1.875rem; }
+  .auth-body .btn { min-height: 3.25rem; }
+
+  @media (width < 50rem) {
+    .auth-header { min-height: 3.875rem; border-bottom: 1px solid var(--color-line); }
+    .auth-card {
+      display: block;
+      background: none;
+      min-height: 0;
+      width: min(calc(100% - 2.25rem), 28rem);
+      margin-top: 1.875rem;
+      box-shadow: none;
+    }
+    .welcome { display: none; }
+    .auth-body { padding: 0; }
+    .auth-body h1 { font-size: 1.5625rem; margin: 1.875rem 0; }
+  }
+
+  @media (width < 22rem) {
+    .segments a { font-size: .875rem; }
+    .auth-body .btn { padding-inline: .5rem; }
+  }
+}

@@ -1,0 +1,52 @@
+@layer components {
+  .people-list { padding: 0 1.6875rem .375rem; }
+
+  .list-heading {
+    @apply flex flex-wrap items-center justify-between gap-2 border-b border-line py-3;
+    min-height: 4.1875rem;
+  }
+
+  .person-row {
+    @apply flex items-center justify-between gap-3 py-3;
+    min-height: 6.0625rem;
+  }
+
+  .referrals .list-heading { min-height: 3.8125rem; }
+  .referrals .person-row { min-height: 4.4375rem; padding-right: 1.9rem; }
+
+  .invite-code {
+    @apply relative overflow-hidden rounded-[1.375rem];
+    min-height: 13.3125rem;
+    padding: 1.5rem 2rem 1.875rem;
+  }
+
+  .invite-art {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: min(41.17%, 26.25rem);
+    transform: translateY(-50%);
+  }
+  .personal-code { font-size: 2.75rem; letter-spacing: .085em; line-height: 1.25; overflow-wrap: anywhere; }
+
+  @media (width < 60rem) {
+    .invite-art { width: 30%; }
+  }
+  @media (width < 50rem) {
+    .people-list { padding: 0 1.125rem .375rem; }
+    .person-row { min-height: 5rem; }
+    .person-row .avatar { width: 2.25rem; height: 2.25rem; font-size: 1rem; }
+    .person-row > div { gap: .625rem; }
+    .referrals .person-row { padding-right: 0; }
+    .invite-code { padding: 1.25rem; }
+    .invite-art { width: 33%; top: 1.5rem; right: -.25rem; }
+    .personal-code { font-size: clamp(1.45rem, 7vw, 2.25rem); letter-spacing: .045em; }
+    .list-heading { padding-block: 1.125rem; }
+  }
+  @media (width < 23rem) {
+    .invite-art { display: none; }
+    .invite-code .btn { padding-inline: .5rem; gap: .5rem; }
+    .personal-code { font-size: 1.25rem; }
+    .person-row { flex-wrap: wrap; }
+  }
+}

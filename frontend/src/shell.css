@@ -1,0 +1,62 @@
+@layer components {
+  .topbar { @apply border-b border-line bg-white; }
+  .navigation {
+    display: flex;
+    align-self: stretch;
+    gap: clamp(.5rem, 3vw, 2.625rem);
+    margin-left: clamp(1rem, 7.7vw, 5.8rem);
+    margin-right: auto;
+  }
+  .navigation a {
+    @apply relative flex items-center gap-2.5 px-1.5 font-semibold text-muted;
+  }
+  .navigation a[aria-current], .navigation a:hover { color: var(--color-accent); }
+  .navigation a[aria-current]::after {
+    content: "";
+    @apply absolute inset-x-0 -bottom-px h-1 rounded-full bg-accent;
+  }
+  .counter {
+    @apply inline-flex min-h-6.5 min-w-6.5 items-center justify-center rounded-full bg-lilac px-1.5 text-[.8125rem] font-semibold leading-none text-accent;
+  }
+  .navigation [aria-current] .counter { @apply bg-accent text-white; }
+  .account { @apply relative min-w-0; }
+  .account-button {
+    @apply flex min-h-14 w-full min-w-0 items-center gap-3 rounded-[.875rem] px-3 text-base;
+  }
+  .account-button:hover, .account-button[aria-expanded=true] { @apply bg-lilac; }
+  .account .avatar { width: 2.625rem; height: 2.625rem; font-size: 1.1875rem; }
+  .profile-menu {
+    @apply absolute top-[calc(100%+1.25rem)] right-0 z-40 overflow-auto p-5;
+    width: min(23.625rem, calc(100vw - 2.25rem));
+    max-height: calc(100dvh - 7rem);
+    box-shadow: 0 16px 55px #211e391c;
+  }
+  .profile-action {
+    @apply flex min-h-16 w-full items-center gap-4 rounded-lg px-1.5 font-semibold hover:bg-paper;
+  }
+  .profile-action svg { @apply text-muted; }
+
+  @media (width >= 50rem) {
+    .account { width: 11.625rem; padding-left: .625rem; }
+    .account::before { content: ""; @apply absolute inset-y-2.5 left-0 w-px bg-line; }
+  }
+
+  @media (width < 50rem) {
+    .topbar { background: #fcfcff; }
+    .navigation {
+      @apply fixed inset-x-0 bottom-0 z-30 m-0 grid grid-cols-3 gap-0 border-t border-line bg-[#fcfcff];
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .navigation a { @apply min-h-[4.5rem] flex-col justify-center gap-1.5 px-0 py-2 text-[.8125rem]; }
+    .navigation a[aria-current]::after { display: none; }
+    .navigation svg { width: 1.375rem; height: 1.375rem; }
+    .navigation .counter { @apply absolute left-[54%] top-1 min-h-5 min-w-5 px-1 text-xs; }
+    .account-button { @apply min-h-11 gap-2 px-1 text-sm; }
+    .account .avatar { width: 2.125rem; height: 2.125rem; font-size: 1rem; }
+    .profile-menu { top: calc(100% + 1rem); max-height: calc(100dvh - 10rem); }
+  }
+  @media (width < 22rem) {
+    .navigation a { font-size: .75rem; overflow-wrap: anywhere; }
+    .account-button .avatar { display: none; }
+  }
+}

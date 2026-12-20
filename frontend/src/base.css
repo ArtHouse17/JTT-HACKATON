@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "./auth.css";
+@import "./shell.css";
+@import "./lists.css";
+@import "./requests.css";
+
+@font-face {
+  font-family: "Noto Sans";
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/noto-sans/files/noto-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/noto-sans/files/noto-sans-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@theme {
+  --font-sans: "Segoe UI", "Noto Sans", sans-serif;
+  --color-paper: #f7f7fb;
+  --color-ink: #211e39;
+  --color-muted: #666480;
+  --color-accent: #5942ce;
+  --color-lilac: #f0edff;
+  --color-line: #e5e4ee;
+  --color-danger: #ae394a;
+  --color-success: #167052;
+  --color-glow: #d8fa85;
+  --breakpoint-tablet: 50rem;
+}
+
+@layer base {
+  body { @apply bg-paper text-ink antialiased; }
+  button:not(:disabled), a { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: wait; opacity: .65; }
+  :focus-visible { outline: 3px solid #8470ee; outline-offset: 3px; }
+  svg { flex-shrink: 0; }
+  h1, h2 { line-height: 1.25; font-weight: 700; }
+  h2 { font-size: 1.375rem; }
+}
+
+@layer components {
+  .frame {
+    width: min(calc(100% - 3rem), 63.75rem);
+    margin-inline: auto;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .72rem;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -.055em;
+    line-height: 1.15;
+  }
+
+  .brand img { width: 2.8125rem; }
+
+  .avatar {
+    @apply inline-grid shrink-0 place-items-center rounded-full font-bold;
+    width: 2.875rem;
+    height: 2.875rem;
+    font-size: 1.3rem;
+  }
+
+  .panel {
+    @apply rounded-[1.25rem] border border-line bg-white;
+    min-width: 0;
+    box-shadow: 0 3px 0 #eeeef5;
+  }
+
+  .purple-panel {
+    color: white;
+    background: linear-gradient(to top right, #402ba4, #6b4de0);
+  }
+
+  .segments {
+    @apply grid grid-cols-2 items-stretch rounded-[.8125rem] bg-[#eeedf6] p-1;
+    min-height: 3rem;
+  }
+
+  .segments a {
+    @apply flex items-center justify-center rounded-[.65rem] px-1 text-center text-[.9375rem] font-semibold leading-tight text-muted;
+    transition: background-color .15s, color .15s;
+  }
+
+  .segments a:hover { color: var(--color-accent); }
+
+  .segments a[aria-current="page"] {
+    @apply bg-white text-accent;
+    box-shadow: inset 0 0 0 1px #e4e0f1;
+  }
+
+  .field input {
+    @apply block min-h-12 w-full rounded-xl border border-[#cccada] bg-white pr-3 pl-[2.875rem] text-base outline-none;
+    box-shadow: inset 0 0 0 .4px #cccada;
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  .field input::placeholder { color: #817f96; }
+  .field input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px #5942ce1a; }
+  .field input[aria-invalid="true"] { border-color: var(--color-danger); box-shadow: inset 0 0 0 .5px var(--color-danger); }
+
+  .btn, .icon-btn {
+    @apply inline-flex shrink-0 items-center justify-center gap-3 rounded-xl border border-transparent px-4 text-center text-[.9375rem] font-semibold leading-tight;
+    min-height: 3rem;
+    padding-block: .5rem;
+    transition: background-color .16s, border-color .16s, color .16s;
+  }
+
+  .icon-btn { @apply size-11 p-0; min-height: 2.75rem; }
+  .primary { @apply bg-accent text-white hover:bg-[#4933b5]; }
+  .secondary { @apply border-line bg-white text-ink hover:border-[#c0b9ee] hover:bg-[#faf9ff]; }
+  .quiet { @apply bg-lilac text-accent hover:bg-[#e5dfff]; }
+  .danger { @apply bg-danger text-white hover:bg-[#952e3d]; }
+  .text-link { @apply inline-flex items-center gap-5 font-semibold text-accent hover:underline; }
+
+  .toast {
+    @apply fixed left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-ink px-5 py-3 text-center text-[.9375rem] font-semibold text-white shadow-lg;
+    bottom: 1.5rem;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+  }
+
+  @media (width < 50rem) {
+    body { background: #fcfcff; }
+    .frame { width: min(calc(100% - 2.25rem), 34rem); }
+    .brand { font-size: 1.5rem; gap: .625rem; }
+    .brand img { width: 2.4rem; }
+    h2 { font-size: 1.25rem; }
+    .toast { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  }
+}
