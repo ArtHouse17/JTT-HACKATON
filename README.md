@@ -8,7 +8,7 @@
 
 [Запись работы сайта](docs/recordings/web.gif) длится 27 секунд. На ней видно, как один участник отправляет заявку, а другой принимает её и удаляет друга. Можно отдельно посмотреть [список друзей на компьютере](docs/recordings/friends.png) и [встречную заявку на телефоне](docs/recordings/mobile.png).
 
-В записях от 12 декабря 2026 года показаны [ответы API и данные PostgreSQL после перезапуска](docs/recordings/api.gif) и [166 проверок Maven](docs/recordings/maven.gif).
+В отдельных записях показаны [ответы API и данные PostgreSQL после перезапуска](docs/recordings/api.gif) и [166 проверок Maven](docs/recordings/maven.gif).
 
 ## Запуск с Docker Compose
 
